@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Pro Deriv Board</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0b0e11; color: #e1e3e6; font-family: -apple-system, sans-serif; }
+        .ticker-up { color: #00c087; }
+        .ticker-down { color: #f84960; }
+        .btn-rise { background: linear-gradient(to right, #00c087, #2ebd85); }
+        .btn-fall { background: linear-gradient(to right, #f84960, #f02d44); }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen p-4">
+    <div class="flex justify-between items-center mb-6">
+        <div>
+            <h1 class="text-xl font-black text-white tracking-tighter">DERIV<span class="text-blue-500">PRO</span></h1>
+            <p class="text-[10px] text-gray-500 uppercase">Volatility 100 (1s) Index</p>
+        </div>
+        <div id="status" class="text-[10px] bg-gray-900 border border-gray-800 px-3 py-1 rounded-full text-yellow-500">Connecting...</div>
+    </div>
+
+    <div class="bg-gray-900/50 rounded-3xl p-8 border border-gray-800 flex flex-col items-center mb-6 shadow-2xl">
+        <div id="price" class="text-5xl font-mono font-bold tracking-tighter transition-all duration-150">0.00</div>
+        <div id="indicator" class="mt-2 text-xs font-medium uppercase tracking-widest opacity-50">Waiting for Market...</div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 mt-auto mb-8">
+        <button class="btn-rise h-16 rounded-2xl font-bold text-lg active:scale-95 transition-transform shadow-lg shadow-green-900/20">RISE</button>
+        <button class="btn-fall h-16 rounded-2xl font-bold text-lg active:scale-95 transition-transform shadow-lg shadow-red-900/20">FALL</button>
+    </div>
+
+    <script>
+        const app_id = 1089; 
+        const ws = new WebSocket(`wss://ws.binaryws.com/websockets/v3?app_id=${app_id}`);
+        const priceEl = document.getElementById('price');
+        const statusEl = document.getElementById('status');
+        let lastPrice = 0;
+
+        ws.onopen = () => {
+            statusEl.innerText = "● LIVE MARKET";
+            statusEl.classList.replace('text-yellow-500', 'text-green-500');
+            ws.send(JSON.stringify({ "ticks": "R_100" }));
+        };
+
+        ws.onmessage = (msg) => {
+            const data = JSON.parse(msg.data);
+            if (data.tick) {
+                const current = data.tick.quote;
+                priceEl.innerText = current;
+                priceEl.className = current >= lastPrice ? 'text-5xl font-mono font-bold ticker-up' : 'text-5xl font-mono font-bold ticker-down';
+                lastPrice = current;
+            }
+        };
+    </script>
+</body>
+</html>
